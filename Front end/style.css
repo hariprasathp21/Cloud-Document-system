@@ -1,0 +1,11 @@
+body {
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+aside nav button {
+    cursor: pointer;
+}
+
+.modal-active {
+    display: flex !important;
+}

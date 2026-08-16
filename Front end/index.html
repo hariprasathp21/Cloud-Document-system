@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud-Based Document Management System</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased flex h-screen overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col justify-between border-r border-slate-800">
+        <div>
+            <div class="p-6 flex items-center space-x-3 border-b border-slate-800">
+                <i class="fa-solid fa-cloud text-sky-400 text-2xl"></i>
+                <span class="text-xl font-bold text-white tracking-wide">CloudDocs</span>
+            </div>
+            <nav class="p-4 space-y-1">
+                <button onclick="switchTab('vault')" id="nav-vault" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium bg-sky-600 text-white transition">
+                    <i class="fa-solid fa-folder-open w-5"></i><span>Document Vault</span>
+                </button>
+                <button onclick="switchTab('editor')" id="nav-editor" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-pen-nib w-5"></i><span>Live Editor & Co-Author</span>
+                </button>
+                <button onclick="switchTab('audit')" id="nav-audit" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i><span>Version Control & Logs</span>
+                </button>
+            </nav>
+        </div>
+        <div class="p-4 border-t border-slate-800 text-xs text-slate-500">
+            Stack: Next.js / Node.js / AWS S3 / PostgreSQL
+        </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shadow-2xs">
+            <h1 id="page-title" class="text-xl font-bold text-slate-800">Document Vault & Cloud Storage</h1>
+            <button onclick="openUploadModal()" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition flex items-center space-x-2">
+                <i class="fa-solid fa-upload"></i><span>Upload Document</span>
+            </button>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-8 bg-slate-50">
+            
+            <!-- TAB 1: DOCUMENT VAULT -->
+            <section id="view-vault" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between">
+                        <div><p class="text-sm font-medium text-slate-500">Total Cloud Files</p><h3 id="metric-total-docs" class="text-2xl font-bold text-slate-900 mt-1">0</h3></div>
+                        <div class="w-12 h-12 bg-sky-50 text-sky-600 rounded-lg flex items-center justify-center text-xl"><i class="fa-solid fa-file-lines"></i></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between">
+                        <div><p class="text-sm font-medium text-slate-500">Storage Used (AWS S3)</p><h3 class="text-2xl font-bold text-indigo-600 mt-1">3.5 MB</h3></div>
+                        <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center text-xl"><i class="fa-solid fa-database"></i></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between">
+                        <div><p class="text-sm font-medium text-slate-500">Active Collaborators</p><h3 class="text-2xl font-bold text-emerald-600 mt-1">3 Online</h3></div>
+                        <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center text-xl"><i class="fa-solid fa-users"></i></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+                    <div class="p-4 border-b border-slate-200 bg-slate-50 font-semibold text-sm text-slate-700">Stored Documents & Access Permissions</div>
+                    <table class="w-full text-left border-collapse">
+                        <thead><tr class="bg-slate-100 text-slate-600 text-xs font-semibold uppercase border-b"><th class="p-4">Document Title</th><th class="p-4">Version</th><th class="p-4">File Size</th><th class="p-4">Owner</th><th class="p-4">Permissions</th><th class="p-4 text-right">Actions</th></tr></thead>
+                        <tbody id="document-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 2: LIVE COLLABORATIVE EDITOR -->
+            <section id="view-editor" class="hidden h-full flex flex-col space-y-4">
+                <div class="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center shadow-2xs">
+                    <div class="flex items-center space-x-3">
+                        <select id="active-doc-select" onchange="loadActiveDocument()" class="px-3 py-2 border rounded-lg text-sm bg-white font-medium"></select>
+                        <span id="sync-status" class="text-xs px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full font-semibold"><i class="fa-solid fa-circle text-[8px] mr-1"></i> Live WebSocket Sync</span>
+                    </div>
+                    <button onclick="saveDocumentContent()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition"><i class="fa-solid fa-floppy-disk mr-1"></i> Save New Version</button>
+                </div>
+                <textarea id="editor-textarea" oninput="broadcastEdit()" class="flex-1 w-full p-6 bg-white border border-slate-200 rounded-xl shadow-2xs text-base focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono resize-none"></textarea>
+            </section>
+
+            <!-- TAB 3: VERSION CONTROL & AUDIT LOGS -->
+            <section id="view-audit" class="hidden space-y-6">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+                    <div class="p-4 border-b border-slate-200 bg-slate-50 font-semibold text-sm text-slate-700">PostgreSQL Audit & Version Change History</div>
+                    <div id="activity-log-container" class="divide-y divide-slate-200 p-6 space-y-4"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Upload Modal -->
+    <div id="upload-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 space-y-4">
+            <h3 class="font-bold text-lg text-slate-800">Upload New Document to S3</h3>
+            <form id="upload-form" onsubmit="uploadDocument(event)" class="space-y-3">
+                <input type="text" id="upload-title" required placeholder="Document Title" class="w-full px-3 py-2 border rounded-lg text-sm">
+                <textarea id="upload-content" required placeholder="Document Initial Content..." class="w-full px-3 py-2 border rounded-lg text-sm h-32"></textarea>
+                <input type="text" id="upload-owner" required value="Alice Vance" class="w-full px-3 py-2 border rounded-lg text-sm">
+                <div class="flex justify-end space-x-2 pt-2"><button type="button" onclick="closeUploadModal()" class="px-4 py-2 border rounded-lg text-sm">Cancel</button><button type="submit" class="px-4 py-2 bg-sky-600 text-white rounded-lg text-sm">Upload</button></div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
